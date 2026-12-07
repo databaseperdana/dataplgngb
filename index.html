@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PETA PLG NGB</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Leaflet MarkerCluster CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      background-color: #f1f5f9;
+    }
+
+    #map {
+      height: 100%;
+      width: 100%;
+      z-index: 1;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Leaflet Popup Customization */
+    .leaflet-popup-content-wrapper {
+      padding: 0;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 315px !important;
+      max-width: calc(100vw - 44px) !important;
+    }
+    .leaflet-popup-tip {
+      background: #ffffff;
+    }
+    .leaflet-container a.leaflet-popup-close-button {
+      color: #ffffff;
+      top: 10px;
+      right: 10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .leaflet-container a.leaflet-popup-close-button:hover {
+      background: rgba(0, 0, 0, 0.5);
+      color: #ffffff;
+    }
+
+    .leaflet-bottom.leaflet-right {
+      margin-bottom: env(safe-area-inset-bottom, 8px);
+      margin-right: 4px;
+    }
+
+    /* Customer Pin Icon */
+    .custom-pin-wrapper {
+      background: transparent;
+      border: none;
+    }
+    .pin-drop {
+      width: 26px;
+      height: 26px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+      border: 2px solid #ffffff;
+    }
+    .pin-inner {
+      width: 8px;
+      height: 8px;
+      background: #ffffff;
+      border-radius: 50%;
+      transform: rotate(45deg);
+    }
+    .pin-overdue {
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.55), 0 3px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Gardu Transformer Icon (Sheet2) */
+    .gardu-trafo-badge {
+      width: 34px;
+      height: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45));
+    }
+    .gardu-bushings {
+      display: flex;
+      gap: 3px;
+      margin-bottom: -1px;
+    }
+    .gardu-bushing {
+      width: 4px;
+      height: 7px;
+      background: #475569;
+      border: 1px solid #ffffff;
+      border-radius: 1.5px 1.5px 0 0;
+    }
+    .gardu-body {
+      width: 28px;
+      height: 26px;
+      border-radius: 6px;
+      border: 2px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+    }
+
+    /* Responsive Sidebar / Bottom Sheet Transition */
+    #sidebar {
+      transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: transform;
+    }
+    @media (max-width: 639px) {
+      #sidebar {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: 88dvh;
+        border-radius: 22px 22px 0 0;
+      }
+      #sidebar.has-preview {
+        height: 88dvh;
+      }
+      #sidebar.closed {
+        transform: translateY(105%);
+      }
+    }
+    @media (min-width: 640px) {
+      #sidebar {
+        top: 12px;
+        left: 12px;
+        bottom: auto;
+        width: 375px;
+        max-width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+        border-radius: 16px;
+      }
+      #sidebar.has-preview {
+        height: calc(100dvh - 24px);
+      }
+      #sidebar.closed {
+        transform: translateX(-415px);
+      }
+    }
+    @media (min-width: 1024px) {
+      #sidebar {
+        width: 405px;
+      }
+      #sidebar.closed {
+        transform: translateX(-440px);
+      }
+    }
+  </style>
+</head>
+<body class="relative">
+
+  <!-- ========================================================= -->
+  <!-- LOGIN OVERLAY: PETA MUAT DULU DI BELAKANG, BARU LOGIN     -->
+  <!-- ========================================================= -->
+  <div id="loginScreen" class="fixed inset-0 z-[5000] bg-slate-950/50 backdrop-blur-[3px] flex items-center justify-center p-4 transition-opacity">
+    <div class="w-full max-w-sm bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/60 overflow-hidden">
+      <div class="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-5 text-white flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 shadow-inner">
+          <i data-lucide="zap" class="w-6 h-6 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h2 class="font-bold text-base leading-tight">PETA PLG NGB</h2>
+          <p id="loginPreloadStatus" class="text-xs text-blue-100 mt-0.5 flex items-center gap-1.5">
+            <span id="preloadDot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse inline-block shrink-0"></span>
+            <span id="preloadStatusText" class="truncate">Memuat peta & data koordinat...</span>
+          </p>
+        </div>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4">
+        <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-start gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span id="loginErrorText">Username atau password salah.</span>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="loginUser" class="block text-xs font-semibold text-slate-700">Username</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="loginUser" type="text" required autocomplete="username" placeholder="Masukkan user"
+              class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="loginPass" class="block text-xs font-semibold text-slate-700">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="loginPass" type="password" required autocomplete="current-password" placeholder="Masukkan password"
+              class="w-full pl-10 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" />
+            <button type="button" onclick="togglePasswordVisibility()" title="Tampilkan/Sembunyikan Password"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <i id="passEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <button id="loginSubmitBtn" type="submit" disabled
+          class="w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 cursor-pointer">
+          <i id="loginSpinner" data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+          <span id="loginBtnLabel">Menyiapkan Peta...</span>
+        </button>
+
+        <p class="text-[11px] text-center text-slate-400">
+          Otentikasi terhubung ke Database
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fullscreen Map -->
+  <div id="map"></div>
+
+  <!-- Top Controls Bar -->
+  <div id="mapTopControls" class="hidden fixed top-3 left-3 right-3 z-[999] flex items-start justify-between gap-2 pointer-events-none">
+    <!-- Left: Open Sidebar Button -->
+    <div class="pointer-events-auto shrink-0">
+      <button id="openSidebarBtn" onclick="toggleSidebar(true)" title="Buka Panel Data"
+        class="hidden bg-white/95 backdrop-blur hover:bg-slate-50 text-slate-800 shadow-lg border border-slate-200 rounded-xl px-3 py-2 flex items-center gap-1.5 font-semibold text-xs sm:text-sm transition">
+        <i data-lucide="panel-left-open" class="w-4 h-4 text-blue-600 shrink-0"></i>
+        <span>Daftar Tikor</span>
+      </button>
+    </div>
+
+    <!-- Right: Basemap Switcher + GPS + Logout Button -->
+    <div class="flex flex-col items-end gap-2 pointer-events-auto min-w-0 ml-auto">
+      <div class="bg-white/95 backdrop-blur shadow-lg border border-slate-200 rounded-xl p-1 flex items-center gap-0.5 sm:gap-1 text-[11px] sm:text-xs font-medium max-w-full overflow-x-auto no-scrollbar">
+        <button onclick="setBasemap('hybrid')" id="btn-hybrid"
+          class="basemap-btn px-2 sm:px-2.5 py-1.5 rounded-lg bg-blue-600 text-white transition shrink-0">
+          Hybrid
+        </button>
+        <button onclick="setBasemap('streets')" id="btn-streets"
+          class="basemap-btn px-2 sm:px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition shrink-0">
+          Peta
+        </button>
+        <button onclick="setBasemap('satellite')" id="btn-satellite"
+          class="basemap-btn px-2 sm:px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition shrink-0">
+          Satelit
+        </button>
+        <button onclick="setBasemap('light')" id="btn-light"
+          class="basemap-btn px-2 sm:px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition shrink-0">
+          Terang
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button onclick="locateUser()" title="Lokasi Saya"
+          class="bg-white/95 backdrop-blur hover:bg-slate-50 text-slate-700 shadow-lg border border-slate-200 rounded-xl p-2.5 transition">
+          <i data-lucide="locate-fixed" class="w-4 h-4 text-blue-600"></i>
+        </button>
+        <button onclick="logoutUser()" title="Keluar / Ganti Akun"
+          class="bg-white/95 backdrop-blur hover:bg-red-50 text-slate-700 hover:text-red-600 shadow-lg border border-slate-200 rounded-xl p-2.5 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Backdrop -->
+  <div id="mobileBackdrop" onclick="toggleSidebar(false)"
+    class="hidden sm:hidden fixed inset-0 z-[999] bg-slate-900/25 backdrop-blur-[1px] transition-opacity"></div>
+
+  <!-- Responsive Panel -->
+  <aside id="sidebar"
+    class="hidden fixed bg-white/98 backdrop-blur-md shadow-2xl border border-slate-200/90 z-[1000] flex flex-col overflow-hidden">
+
+    <!-- Mobile Drag Handle -->
+    <div onclick="toggleSidebar(false)" class="sm:hidden bg-blue-600 pt-1.5 pb-1 flex justify-center cursor-pointer shrink-0">
+      <div class="w-10 h-1 rounded-full bg-white/40"></div>
+    </div>
+
+    <!-- Top Header -->
+    <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3.5 py-2.5 sm:py-3 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+          <i data-lucide="zap" class="w-4 h-4 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-sm leading-tight truncate">PETA PLG NGB</h1>
+          <p id="mapSubtitle" class="text-[11px] text-blue-100 truncate">Menyiapkan data...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="syncBtn" onclick="loadSpreadsheetData(true, false)" title="Perbarui Data dari Spreadsheet"
+          class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white transition flex items-center gap-1 text-xs font-medium">
+          <i id="syncIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Sync</span>
+        </button>
+        <button onclick="toggleSidebar(false)" title="Tutup Panel / Lihat Peta"
+          class="p-1.5 rounded-lg hover:bg-white/20 text-white transition">
+          <i data-lucide="chevron-down" class="w-4 h-4 sm:hidden"></i>
+          <i data-lucide="panel-left-close" class="w-4 h-4 hidden sm:block"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Error Banner -->
+    <div id="errorBanner" class="hidden px-3.5 py-2 bg-red-50 border-b border-red-200 text-xs text-red-700 space-y-1 shrink-0">
+      <div class="font-semibold flex items-center gap-1.5">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+        <span>Gagal memuat Database</span>
+      </div>
+      <p id="errorDetail" class="text-[11px] text-red-600 leading-relaxed"></p>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div class="p-2.5 border-b border-slate-200 bg-slate-50/70 space-y-1.5 shrink-0">
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <input id="searchInput" type="text" placeholder="Cari gardu, IDPEL, nama, tarif, daya, status P2TL..."
+          oninput="handleSearchDebounced()"
+          class="w-full pl-9 pr-8 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" />
+        <button id="clearSearchBtn" onclick="clearSearch()"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Baris Kontrol Gabungan: Semua, Grup (Default: TARIF), Waktu Periksa, Cluster -->
+      <div class="flex items-center justify-between gap-1.5 text-[11px] sm:text-xs">
+        <button onclick="fitAllMarkers()"
+          class="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg font-medium flex items-center gap-1 shadow-xs transition shrink-0">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-blue-600"></i>
+          <span>Semua</span>
+        </button>
+
+        <select id="groupBySelect" onchange="changeGroupingColumn()" title="Filter & warna marker berdasarkan Tarif, Nama Gardu, Daya, atau Status P2TL"
+          class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-blue-500 min-w-0 flex-1 truncate">
+        </select>
+
+        <select id="waktuPeriksaFilter" onchange="onWaktuPeriksaFilterChange()" title="Filter berdasarkan Waktu Periksa"
+          class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-blue-500 max-w-[115px] sm:max-w-[125px] truncate">
+          <option value="ALL">Periksa: Semua</option>
+          <option value="OVER_6M">⚠️ &gt; 6 Bulan</option>
+          <option value="UNDER_6M">✅ ≤ 6 Bulan</option>
+          <option value="EMPTY">⏳ Kosong</option>
+        </select>
+
+        <label class="flex items-center gap-1 text-slate-600 cursor-pointer select-none shrink-0">
+          <input id="clusterToggle" type="checkbox" checked onchange="renderMarkers(false)"
+            class="rounded text-blue-600 focus:ring-blue-500" />
+          <span>Cluster</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Layer Switcher (Sheet1 = Data Pelanggan, Sheet2 = Data Gardu) -->
+    <div class="bg-white border-b border-slate-200 divide-y divide-slate-200 shrink-0 select-none">
+
+      <!-- Layer 1: Sheet1 = Data Pelanggan -->
+      <div class="px-3 py-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
+            <input id="customerLayerToggle" type="checkbox" checked onchange="applyFiltersAndRender(false)"
+              class="w-4 h-4 rounded border-slate-400 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0" />
+            <span class="text-xs sm:text-[13px] font-medium text-slate-800 truncate">Data Pelanggan</span>
+          </label>
+          <button onclick="toggleLayerDetails('custLayerDetail', 'custLayerChevron')" title="Tampilkan/Sembunyikan Rincian Layer"
+            class="p-0.5 rounded hover:bg-slate-100 text-slate-500 transition">
+            <i id="custLayerChevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+          </button>
+        </div>
+
+        <div id="custLayerDetail" class="mt-1 pl-6">
+          <div id="custAllItemRow" onclick="togglePreviewMode('customers')" title="Klik untuk melihat detail daftar Data Pelanggan"
+            class="w-full flex items-center justify-between gap-2 bg-slate-100/90 hover:bg-blue-50 px-2.5 py-1 rounded-md cursor-pointer border border-transparent transition">
+            <div class="flex items-center gap-2 text-xs text-slate-800 font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block shadow-2xs shrink-0"></span>
+              <span>Semua item <span id="customerItemCount" class="font-normal text-slate-500">(0)</span></span>
+            </div>
+            <span class="text-[10px] text-blue-600 font-medium">Detail</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layer 2: Sheet2 = Data Gardu -->
+      <div class="px-3 py-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
+            <input id="garduLayerToggle" type="checkbox" checked onchange="applyFiltersAndRender(false)"
+              class="w-4 h-4 rounded border-slate-400 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0" />
+            <span class="text-xs sm:text-[13px] font-medium text-slate-800 truncate">Data Gardu</span>
+          </label>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none">
+              <input id="lineToggle" type="checkbox" onchange="renderMarkers(false)"
+                class="w-3.5 h-3.5 rounded border-slate-400 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+              <span>Garis ke Gardu</span>
+            </label>
+            <button onclick="toggleLayerDetails('garduLayerDetail', 'garduLayerChevron')" title="Tampilkan/Sembunyikan Rincian Layer"
+              class="p-0.5 rounded hover:bg-slate-100 text-slate-500 transition">
+              <i id="garduLayerChevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="garduLayerDetail" class="mt-1 pl-6">
+          <div id="garduAllItemRow" onclick="togglePreviewMode('gardus')" title="Klik untuk melihat detail daftar Data Gardu"
+            class="w-full flex items-center justify-between gap-2 bg-slate-100/90 hover:bg-blue-50 px-2.5 py-1 rounded-md cursor-pointer border border-transparent transition">
+            <div class="flex items-center gap-2 text-xs text-slate-800 font-semibold">
+              <span class="w-4 h-4 rounded bg-slate-700 text-white inline-flex items-center justify-center shrink-0">
+                <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                </svg>
+              </span>
+              <span>Semua item <span id="garduItemCount" class="font-normal text-slate-500">(0)</span></span>
+            </div>
+            <span class="text-[10px] text-blue-600 font-medium">Detail</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Classification Filter Chips (Default: TARIF) -->
+    <div id="categorySection" class="px-3 py-2 border-b border-slate-200 bg-white shrink-0">
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1 truncate">
+          <i data-lucide="layers" class="w-3 h-3 shrink-0"></i>
+          <span class="truncate">Filter: <span id="categoryColLabel" class="text-slate-600">TARIF</span></span>
+        </span>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="selectAllCategories()" class="text-[11px] text-blue-600 hover:underline font-medium">
+            Semua
+          </button>
+          <span class="text-slate-300">|</span>
+          <button onclick="clearAllCategories()" class="text-[11px] text-slate-500 hover:underline font-medium">
+            Kosongkan
+          </button>
+        </div>
+      </div>
+      <div id="categoryChips" class="flex flex-wrap gap-1 max-h-16 sm:max-h-20 overflow-y-auto pr-1"></div>
+    </div>
+
+    <!-- Preview Data Container (Menyesuaikan sisa ruang penuh agar kartu hasil pencarian & daftar item tampil jelas) -->
+    <div id="previewDrawer" class="hidden flex-1 min-h-[210px] flex flex-col bg-white border-b border-slate-200 overflow-hidden">
+      <div class="px-3.5 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="previewBadgeDot" class="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
+          <span id="previewHeaderTitle" class="text-xs font-bold text-slate-800 truncate">Preview Data</span>
+        </div>
+        <button onclick="closePreviewDrawer()" title="Tutup Preview Data"
+          class="p-1 rounded-md hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      <div id="locationList" class="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 bg-white"></div>
+    </div>
+
+    <!-- Footer Status -->
+    <div class="px-3.5 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] bg-slate-50 text-[11px] text-slate-500 flex items-center justify-between shrink-0">
+      <span id="lastUpdatedBadge" class="truncate">Terhubung: Data Pelanggan & Gardu</span>
+      <a href="https://docs.google.com/spreadsheets/d/1jh1wyP0fzwZ_FeB7StbQLwgoksSpGQk_spWoZ5jPPeE/edit"
+        target="_blank" rel="noopener noreferrer"
+        class="text-blue-600 font-semibold hover:underline flex items-center gap-1 shrink-0">
+        <span>Buka Sheet</span>
+        <i data-lucide="external-link" class="w-3 h-3"></i>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Popup Kecil Peringatan > 6 Bulan -->
+  <div id="overdueMiniPopup"
+    class="hidden fixed bottom-16 right-3 sm:bottom-6 sm:right-14 z-[2500] max-w-[310px] bg-white border-l-4 border-red-600 rounded-xl shadow-2xl p-3 border border-slate-200 transition-all">
+    <div class="flex items-start gap-2.5">
+      <div class="w-7 h-7 rounded-lg bg-red-100 text-red-600 flex items-center justify-center shrink-0 mt-0.5">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-red-700">Peringatan Waktu Periksa</span>
+          <button onclick="hideOverduePopup()" class="text-slate-400 hover:text-slate-600 p-0.5">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <p id="overduePopupMsg" class="text-[11px] text-slate-600 mt-0.5 leading-snug"></p>
+        <button onclick="filterOnlyOverdue6Months()"
+          class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-red-600 hover:bg-red-700 px-2.5 py-1 rounded-lg transition">
+          <span>Tampilkan Data &gt; 6 Bulan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[3000] bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 whitespace-nowrap">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">Tersalin</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. DIRECT GOOGLE SPREADSHEET CONFIGURATION
+    // ==========================================
+    const SPREADSHEET_ID = '1jh1wyP0fzwZ_FeB7StbQLwgoksSpGQk_spWoZ5jPPeE';
+    const CUSTOMER_SHEET_NAME = '';       // Sheet1 = Data Pelanggan
+    const GARDU_SHEET_NAME = 'Sheet2';    // Sheet2 = Data Gardu
+    const AUTH_SHEET_NAME = 'Sheet3';     // Sheet3 = Akun Login (user, pass)
+    const AUTH_STORAGE_KEY = 'mytikor_auth_user_v1';
+    const DATA_CACHE_KEY = 'mytikor_sheets_cache_v1';
+    const LIST_BATCH_SIZE = 60;
+    const MAX_UNCLUSTERED_VIEWPORT_PINS = 2500;
+    const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
+
+    const PALETTE = [
+      '#2563eb', '#dc2626', '#16a34a', '#d97706', '#9333ea', '#0891b2',
+      '#e11d48', '#4f46e5', '#0d9488', '#ea580c', '#65a30d', '#c026d3',
+      '#0284c7', '#b91c1c', '#15803d', '#b45309', '#7e22ce', '#0e7490',
+      '#be123c', '#4338ca', '#0f766e', '#c2410c', '#4d7c0f', '#a21caf'
+    ];
+
+    let rawCustomerRows = [];
+    let customerHeaders = [];
+    let rawGarduRows = [];
+    let garduHeaders = [];
+
+    let allCustomerRecords = [];
+    let allGarduRecords = [];
+    let garduCoordsByCode = {};
+    let garduColorByCode = {};
+
+    let filteredCustomerRecords = [];
+    let filteredGarduRecords = [];
+    let activePreviewMode = null; // null | 'customers' | 'gardus'
+    let activePreviewRecords = [];
+
+    let renderedListCount = 0;
+    let activeCategories = new Set();
+    let categoryColorMap = {};
+    let categoryCountsCache = {};
+    let detectedSchema = {
+      titleCol: null,
+      categoryCol: null,
+      subtitleCol: null
+    };
+    let markersById = {};
+    let customerIconCache = {};
+    let garduIconCache = {};
+    let mapMoveRenderTimer = null;
+    let isPopupAutoPanning = false;
+
+    // Preload State (peta & data dimuat dulu di latar belakang sebelum login)
+    let isPreloadReady = false;
+    let preloadPromise = null;
+    let cachedAuthRows = null;
+    let cachedAuthHeaders = null;
+
+    // Initialize Leaflet Map segera saat halaman dibuka
+    const canvasRenderer = L.canvas({ padding: 0.3 });
+    const map = L.map('map', {
+      zoomControl: false,
+      preferCanvas: true
+    }).setView([-2.18, 111.45], 12);
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    const basemaps = {
+      hybrid: L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        attribution: '&copy; Google Maps'
+      }),
+      streets: L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        attribution: '&copy; Google Maps'
+      }),
+      satellite: L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        attribution: '&copy; Google Maps'
+      }),
+      light: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 19,
+        attribution: '&copy; CARTO'
+      })
+    };
+
+    let currentBasemap = 'hybrid';
+    basemaps.hybrid.addTo(map);
+
+    // Mode Cluster versi sebelumnya
+    let clusterGroup = L.markerClusterGroup({
+      showCoverageOnHover: false,
+      maxClusterRadius: 48,
+      chunkedLoading: true,
+      chunkInterval: 100,
+      chunkDelay: 20
+    });
+    let plainLayerGroup = L.layerGroup();
+    let garduLayerGroup = L.layerGroup();
+    let connectorLinesGroup = L.layerGroup();
+
+    // ==========================================
+    // 2. TAHAP 1: MUAT PETA & DATA DULU, BARU BUKA AKSES LOGIN
+    // ==========================================
+    function setLoginGateReady(isReady, statusText) {
+      const submitBtn = document.getElementById('loginSubmitBtn');
+      const spinner = document.getElementById('loginSpinner');
+      const btnLabel = document.getElementById('loginBtnLabel');
+      const dotEl = document.getElementById('preloadDot');
+      const textEl = document.getElementById('preloadStatusText');
+
+      if (textEl && statusText) {
+        textEl.textContent = statusText;
+      }
+
+      if (isReady) {
+        submitBtn.disabled = false;
+        spinner.classList.add('hidden');
+        btnLabel.textContent = 'Masuk ke Peta';
+        if (dotEl) {
+          dotEl.className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
+        }
+      } else {
+        submitBtn.disabled = true;
+        spinner.classList.remove('hidden');
+        btnLabel.textContent = 'Menyiapkan Peta...';
+        if (dotEl) {
+          dotEl.className = 'w-2 h-2 rounded-full bg-amber-300 animate-pulse inline-block shrink-0';
+        }
+      }
+    }
+
+    function unlockMapWorkspace() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mapTopControls').classList.remove('hidden');
+      document.getElementById('sidebar').classList.remove('hidden');
+      map.invalidateSize();
+      fitAllMarkers();
+      checkAndNotifyOverdue6Months();
+    }
+
+    function lockMapWorkspace() {
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('mapTopControls').classList.add('hidden');
+      document.getElementById('sidebar').classList.add('hidden');
+      document.getElementById('mobileBackdrop').classList.add('hidden');
+      hideOverduePopup();
+    }
+
+    function loadViaGoogleJsonp(spreadsheetId, sheetName = '', ensureColNO = false) {
+      return new Promise((resolve, reject) => {
+        const callbackName = 'gvizCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error(`Timeout mengambil data dari ${sheetName || 'Data Pelanggan'}.`));
+        }, 18000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[callbackName] = function (response) {
+          cleanup();
+          if (!response || response.status === 'error') {
+            const msg = response?.errors?.[0]?.detailed_message || `Sheet "${sheetName || 'Sheet1'}" tidak ditemukan.`;
+            reject(new Error(msg));
+            return;
+          }
+
+          const table = response.table;
+          let cols = (table.cols || []).map((c) => (c.label || '').trim());
+          let rawRows = table.rows || [];
+
+          const hasLabels = cols.some(c => c !== '');
+          if (!hasLabels && rawRows.length > 0) {
+            cols = (rawRows[0].c || []).map((cell, idx) =>
+              cell && cell.v !== null && cell.v !== undefined ? String(cell.v).trim() : `Kolom_${idx + 1}`
+            );
+            rawRows = rawRows.slice(1);
+          } else {
+            cols = cols.map((c, idx) => {
+              if (c) return c;
+              if (ensureColNO && idx === 13) return 'STATUS P2TL';
+              if (ensureColNO && idx === 14) return 'WAKTU PERIKSA';
+              return `Kolom_${idx + 1}`;
+            });
+          }
+
+          if (ensureColNO) {
+            if (cols.length <= 13) {
+              while (cols.length < 13) cols.push(`Kolom_${cols.length + 1}`);
+              cols.push('STATUS P2TL');
+            }
+            if (cols.length <= 14) {
+              cols.push('WAKTU PERIKSA');
+            }
+          }
+
+          const rows = new Array(rawRows.length);
+          for (let rIdx = 0; rIdx < rawRows.length; rIdx++) {
+            const r = rawRows[rIdx];
+            const obj = {};
+            const cells = r.c || [];
+            for (let i = 0; i < cols.length; i++) {
+              const cell = cells[i];
+              if (!cell) {
+                obj[cols[i]] = '';
+              } else if (typeof cell.v === 'number') {
+                obj[cols[i]] = String(cell.v);
+              } else {
+                obj[cols[i]] = cell.f !== undefined && cell.f !== null ? String(cell.f) : String(cell.v ?? '');
+              }
+            }
+            rows[rIdx] = obj;
+          }
+
+          resolve({ headers: cols, rows });
+        };
+
+        const sheetParam = sheetName ? `&sheet=${encodeURIComponent(sheetName)}` : '';
+        script.src = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:json;responseHandler:${callbackName}${sheetParam}&_ts=${Date.now()}`;
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('Gagal memuat skrip Google Sheets.'));
+        };
+        document.body.appendChild(script);
+      });
+    }
+
+    function hydrateFromLocalCache() {
+      try {
+        const rawCache = localStorage.getItem(DATA_CACHE_KEY);
+        if (!rawCache) return false;
+        const parsed = JSON.parse(rawCache);
+        if (!parsed || (!parsed.customerRows?.length && !parsed.garduRows?.length)) return false;
+
+        rawCustomerRows = parsed.customerRows || [];
+        customerHeaders = parsed.customerHeaders || [];
+        rawGarduRows = parsed.garduRows || [];
+        garduHeaders = parsed.garduHeaders || [];
+
+        if (customerHeaders.length > 0) {
+          initSchemaAndDropdown(customerHeaders);
+          rebuildRecordsAndRender(true);
+          isPreloadReady = true;
+          setLoginGateReady(true, `Peta siap • ${allCustomerRecords.length} Pelanggan & ${allGarduRecords.length} Gardu`);
+          if (parsed.savedAt) {
+            document.getElementById('lastUpdatedBadge').textContent = `Cache: ${parsed.savedAt}`;
+          }
+          return true;
+        }
+      } catch (e) {
+        // Ignore storage error
+      }
+      return false;
+    }
+
+    function saveToLocalCache(timeStr) {
+      try {
+        localStorage.setItem(DATA_CACHE_KEY, JSON.stringify({
+          customerRows: rawCustomerRows,
+          customerHeaders,
+          garduRows: rawGarduRows,
+          garduHeaders,
+          savedAt: timeStr
+        }));
+      } catch (e) {
+        // Ignore quota error
+      }
+    }
+
+    function startMapAndDataPreload() {
+      if (preloadPromise) return preloadPromise;
+
+      const syncIcon = document.getElementById('syncIcon');
+      if (syncIcon) syncIcon.classList.add('animate-spin');
+
+      preloadPromise = Promise.allSettled([
+        loadViaGoogleJsonp(SPREADSHEET_ID, CUSTOMER_SHEET_NAME, true),
+        loadViaGoogleJsonp(SPREADSHEET_ID, GARDU_SHEET_NAME, false),
+        loadViaGoogleJsonp(SPREADSHEET_ID, AUTH_SHEET_NAME, false)
+      ]).then(([custResult, garduResult, authResult]) => {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+
+        if (authResult.status === 'fulfilled') {
+          cachedAuthRows = authResult.value.rows || [];
+          cachedAuthHeaders = authResult.value.headers || [];
+        }
+
+        if (custResult.status === 'fulfilled') {
+          rawCustomerRows = custResult.value.rows || [];
+          customerHeaders = (custResult.value.headers || []).filter(h => h && h.trim() !== '');
+        }
+        if (garduResult.status === 'fulfilled') {
+          rawGarduRows = garduResult.value.rows || [];
+          garduHeaders = (garduResult.value.headers || []).filter(h => h && h.trim() !== '');
+        }
+
+        if (rawCustomerRows.length > 0 || rawGarduRows.length > 0) {
+          const wasFirstRender = !isPreloadReady;
+          initSchemaAndDropdown(customerHeaders);
+          rebuildRecordsAndRender(wasFirstRender);
+          isPreloadReady = true;
+
+          const now = new Date();
+          const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+          document.getElementById('lastUpdatedBadge').textContent = `Update: ${timeStr}`;
+          saveToLocalCache(timeStr);
+
+          setLoginGateReady(true, `Peta siap • ${allCustomerRecords.length} Pelanggan & ${allGarduRecords.length} Gardu`);
+
+          if (sessionStorage.getItem(AUTH_STORAGE_KEY)) {
+            unlockMapWorkspace();
+          }
+        } else {
+          setLoginGateReady(true, 'Peta siap • Silakan masuk untuk melanjutkan');
+        }
+      }).catch(() => {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+        setLoginGateReady(true, 'Peta siap • Silakan masuk untuk melanjutkan');
+      });
+
+      return preloadPromise;
+    }
+
+    function togglePasswordVisibility() {
+      const passInput = document.getElementById('loginPass');
+      const eyeIcon = document.getElementById('passEyeIcon');
+      if (passInput.type === 'password') {
+        passInput.type = 'text';
+        eyeIcon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        passInput.type = 'password';
+        eyeIcon.setAttribute('data-lucide', 'eye');
+      }
+      lucide.createIcons();
+    }
+
+    async function handleLoginSubmit(event) {
+      event.preventDefault();
+      const inputUser = document.getElementById('loginUser').value.trim();
+      const inputPass = document.getElementById('loginPass').value.trim();
+      const errorBox = document.getElementById('loginErrorBox');
+      const errorText = document.getElementById('loginErrorText');
+      const submitBtn = document.getElementById('loginSubmitBtn');
+      const spinner = document.getElementById('loginSpinner');
+      const btnLabel = document.getElementById('loginBtnLabel');
+
+      errorBox.classList.add('hidden');
+      submitBtn.disabled = true;
+      spinner.classList.remove('hidden');
+      btnLabel.textContent = 'Memeriksa Akun...';
+
+      try {
+        let headers = cachedAuthHeaders;
+        let rows = cachedAuthRows;
+
+        if (!rows || rows.length === 0) {
+          const authData = await loadViaGoogleJsonp(SPREADSHEET_ID, AUTH_SHEET_NAME, false);
+          headers = authData.headers || [];
+          rows = authData.rows || [];
+          cachedAuthHeaders = headers;
+          cachedAuthRows = rows;
+        }
+
+        const userCol = headers.find(h => ['user', 'username', 'id', 'nama'].includes(h.toLowerCase().trim())) || headers[0];
+        const passCol = headers.find(h => ['pass', 'password', 'sandi', 'pin'].includes(h.toLowerCase().trim())) || headers[1];
+
+        const matchedAccount = rows.find(r => {
+          const sheetUser = String(r[userCol] ?? '').trim();
+          const sheetPass = String(r[passCol] ?? '').trim();
+          return sheetUser !== '' && sheetUser.toLowerCase() === inputUser.toLowerCase() && sheetPass === inputPass;
+        });
+
+        if (!matchedAccount) {
+          errorText.textContent = 'Username atau password tidak sesuai dengan database.';
+          errorBox.classList.remove('hidden');
+          submitBtn.disabled = false;
+          spinner.classList.add('hidden');
+          btnLabel.textContent = 'Masuk ke Peta';
+          return;
+        }
+
+        sessionStorage.setItem(AUTH_STORAGE_KEY, inputUser);
+        submitBtn.disabled = false;
+        spinner.classList.add('hidden');
+        btnLabel.textContent = 'Masuk ke Peta';
+
+        unlockMapWorkspace();
+        showToast(`Selamat datang, ${inputUser}`);
+      } catch (err) {
+        errorText.textContent = err?.message || 'Gagal memverifikasi akun dari Database.';
+        errorBox.classList.remove('hidden');
+        submitBtn.disabled = false;
+        spinner.classList.add('hidden');
+        btnLabel.textContent = 'Masuk ke Peta';
+      }
+    }
+
+    function logoutUser() {
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      document.getElementById('loginPass').value = '';
+      document.getElementById('loginErrorBox').classList.add('hidden');
+      lockMapWorkspace();
+    }
+
+    async function loadSpreadsheetData(isManualRefresh = false, silent = false) {
+      const errorBanner = document.getElementById('errorBanner');
+      const syncIcon = document.getElementById('syncIcon');
+
+      syncIcon.classList.add('animate-spin');
+      errorBanner.classList.add('hidden');
+
+      try {
+        const [custResult, garduResult] = await Promise.allSettled([
+          loadViaGoogleJsonp(SPREADSHEET_ID, CUSTOMER_SHEET_NAME, true),
+          loadViaGoogleJsonp(SPREADSHEET_ID, GARDU_SHEET_NAME, false)
+        ]);
+
+        if (custResult.status === 'fulfilled') {
+          rawCustomerRows = custResult.value.rows || [];
+          customerHeaders = (custResult.value.headers || []).filter(h => h && h.trim() !== '');
+        }
+
+        if (garduResult.status === 'fulfilled') {
+          rawGarduRows = garduResult.value.rows || [];
+          garduHeaders = (garduResult.value.headers || []).filter(h => h && h.trim() !== '');
+        }
+
+        if (rawCustomerRows.length === 0 && rawGarduRows.length === 0) {
+          syncIcon.classList.remove('animate-spin');
+          errorBanner.classList.remove('hidden');
+          document.getElementById('errorDetail').textContent =
+            'Data Pelanggan dan Data Gardu kosong atau tidak dapat diakses.';
+          return;
+        }
+
+        initSchemaAndDropdown(customerHeaders);
+
+        requestAnimationFrame(() => {
+          rebuildRecordsAndRender(!isManualRefresh && !isPreloadReady);
+          isPreloadReady = true;
+          syncIcon.classList.remove('animate-spin');
+
+          const now = new Date();
+          const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+          document.getElementById('lastUpdatedBadge').textContent = `Update: ${timeStr}`;
+          saveToLocalCache(timeStr);
+
+          checkAndNotifyOverdue6Months();
+
+          if (isManualRefresh && !silent) {
+            showToast(`Data diperbarui (${allCustomerRecords.length} pelanggan, ${allGarduRecords.length} gardu)`);
+          }
+        });
+      } catch (err) {
+        syncIcon.classList.remove('animate-spin');
+        errorBanner.classList.remove('hidden');
+        document.getElementById('errorDetail').textContent =
+          (err?.message || 'Tidak dapat menjangkau Google Sheets.');
+      }
+    }
+
+    // ==========================================
+    // 3. FAST COORDINATE & RECORD PARSING
+    // ==========================================
+    function parseCoordinateNumber(val) {
+      if (val === null || val === undefined || val === '') return NaN;
+      if (typeof val === 'number') return val;
+      let str = String(val).trim();
+      if (!str) return NaN;
+      if (str.indexOf(',') !== -1 && str.indexOf('.') === -1) {
+        str = str.replace(',', '.');
+      }
+      return parseFloat(str);
+    }
+
+    function normalizeLatLngPair(valA, valB) {
+      if (isNaN(valA) || isNaN(valB) || (valA === 0 && valB === 0)) return null;
+      if (valA >= -12 && valA <= 7 && valB >= 94 && valB <= 142) {
+        return { lat: valA, lng: valB };
+      }
+      if (valB >= -12 && valB <= 7 && valA >= 94 && valA <= 142) {
+        return { lat: valB, lng: valA };
+      }
+      if (valA >= -90 && valA <= 90 && valB >= -180 && valB <= 180) return { lat: valA, lng: valB };
+      if (valB >= -90 && valB <= 90 && valA >= -180 && valA <= 180) return { lat: valB, lng: valA };
+      return null;
+    }
+
+    function detectCoordExtractors(headers) {
+      const lowerHeaders = headers.map(h => ({ orig: h, low: h.toLowerCase().trim() }));
+      const xCol = lowerHeaders.find(h => ['koordinat_x', 'coord_x', 'x'].includes(h.low))?.orig;
+      const yCol = lowerHeaders.find(h => ['koordinat_y', 'coord_y', 'y'].includes(h.low))?.orig;
+      if (xCol && yCol) return { mode: 'xy', xCol, yCol };
+
+      const latCol = lowerHeaders.find(h =>
+        ['latitude', 'lat', 'lintang'].includes(h.low) || h.low.includes('lat') || h.low.includes('lintang')
+      )?.orig;
+      const lngCol = lowerHeaders.find(h =>
+        ['longitude', 'lng', 'lon', 'long', 'bujur'].includes(h.low) || h.low.includes('lon') || h.low.includes('lng') || h.low.includes('bujur')
+      )?.orig;
+      if (latCol && lngCol) return { mode: 'latlng', latCol, lngCol };
+
+      const combinedCandidates = ['tikor', 'koordinat', 'coordinate', 'coordinates', 'lokasi', 'titik', 'point', 'gps'];
+      const combinedCol = headers.find(h => combinedCandidates.some(c => h.toLowerCase().includes(c))) || null;
+      return { mode: 'combined', combinedCol };
+    }
+
+    function fastExtractLatLng(row, extractor, headers) {
+      if (extractor.mode === 'xy') {
+        return normalizeLatLngPair(parseCoordinateNumber(row[extractor.xCol]), parseCoordinateNumber(row[extractor.yCol]));
+      }
+      if (extractor.mode === 'latlng') {
+        return normalizeLatLngPair(parseCoordinateNumber(row[extractor.latCol]), parseCoordinateNumber(row[extractor.lngCol]));
+      }
+      if (extractor.combinedCol) {
+        const raw = String(row[extractor.combinedCol] || '');
+        const match = raw.match(/(-?\d{1,3}[.,]\d+)\s*[,;/\s]\s*(-?\d{1,3}[.,]\d+)/);
+        if (match) {
+          return normalizeLatLngPair(parseFloat(match[1].replace(',', '.')), parseFloat(match[2].replace(',', '.')));
+        }
+      }
+      for (let i = 0; i < headers.length; i++) {
+        const raw = String(row[headers[i]] || '');
+        if (raw.length < 7 || raw.length > 50) continue;
+        const match = raw.match(/(-?\d{1,3}[.,]\d+)\s*[,;/\s]\s*(-?\d{1,3}[.,]\d+)/);
+        if (match) {
+          const pair = normalizeLatLngPair(parseFloat(match[1].replace(',', '.')), parseFloat(match[2].replace(',', '.')));
+          if (pair) return pair;
+        }
+      }
+      return null;
+    }
+
+    function normalizeGarduCode(rawText) {
+      const str = String(rawText || '').toUpperCase().trim();
+      if (!str) return '';
+      const gdMatch = str.match(/GD\s*DIST\s*[A-Z0-9-]+/i);
+      if (gdMatch) return gdMatch[0].replace(/\s+/g, ' ').trim();
+      const dashIdx = str.indexOf(' - ');
+      if (dashIdx !== -1) return str.slice(dashIdx + 3).replace(/\s+/g, ' ').trim();
+      return str.replace(/\s+/g, ' ').trim();
+    }
+
+    function parseInspectionDate(rawVal) {
+      if (!rawVal) return null;
+      const str = String(rawVal).trim();
+      if (!str) return null;
+
+      if (str.startsWith('Date(')) {
+        const gvizMatch = str.match(/^Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})/i);
+        if (gvizMatch) return new Date(Number(gvizMatch[1]), Number(gvizMatch[2]), Number(gvizMatch[3]));
+      }
+
+      const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (dmyMatch) {
+        const d = new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
+        return isNaN(d.getTime()) ? null : d;
+      }
+
+      const ymdMatch = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (ymdMatch) {
+        const d = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]));
+        return isNaN(d.getTime()) ? null : d;
+      }
+
+      const fallback = new Date(str);
+      return isNaN(fallback.getTime()) ? null : fallback;
+    }
+
+    function evaluateInspectionAge(dateObj, nowMs) {
+      if (!dateObj) {
+        return { status: 'EMPTY', isOver6Months: false, monthsDiff: null };
+      }
+      const diffMs = nowMs - dateObj.getTime();
+      const isOver6Months = diffMs > SIX_MONTHS_MS;
+      return {
+        status: isOver6Months ? 'OVER_6M' : 'UNDER_6M',
+        isOver6Months,
+        monthsDiff: isOver6Months ? Math.floor(diffMs / (30 * 24 * 60 * 60 * 1000)) : 0
+      };
+    }
+
+    function initSchemaAndDropdown(headers) {
+      const lowerMap = headers.map(h => ({ orig: h, low: h.toLowerCase().trim() }));
+
+      const findMatch = (priorities, exclude = []) => {
+        for (const p of priorities) {
+          const found = lowerMap.find(item => !exclude.includes(item.orig) && item.low === p)
+                     || lowerMap.find(item => !exclude.includes(item.orig) && item.low.includes(p));
+          if (found) return found.orig;
+        }
+        return null;
+      };
+
+      const tarifCol = findMatch(['tarif']);
+      const garduCol = findMatch(['namagardu', 'nama gardu', 'nama_gardu', 'no gardu', 'gardu']);
+      const dayaCol  = findMatch(['daya']);
+      const p2tlCol  = findMatch(['status p2tl', 'status_p2tl', 'p2tl']);
+
+      const allowedFilterCols = [tarifCol, garduCol, dayaCol, p2tlCol].filter(Boolean);
+      const categoryCol = tarifCol || allowedFilterCols[0] || headers[0];
+
+      const titlePriority = ['nama pelanggan', 'nama', 'name', 'title', 'pelanggan', 'idpel'];
+      const subPriority = ['alamat', 'namapnj', 'idpel', 'tarif', 'daya', 'kddk'];
+
+      const titleCol = findMatch(titlePriority, [categoryCol]) || headers[0];
+      const subtitleCol = findMatch(subPriority, [titleCol, categoryCol]) || headers.find(h => h !== titleCol && h !== categoryCol);
+
+      detectedSchema = { titleCol, categoryCol, subtitleCol };
+
+      const select = document.getElementById('groupBySelect');
+      select.innerHTML = allowedFilterCols
+        .map(h => `<option value="${escapeHtml(h)}" ${h === categoryCol ? 'selected' : ''}>Grup: ${escapeHtml(h)}</option>`)
+        .join('');
+    }
+
+    function changeGroupingColumn() {
+      detectedSchema.categoryCol = document.getElementById('groupBySelect').value;
+      updateCategoryGroupingFast(false);
+    }
+
+    function updateCategoryGroupingFast(shouldFitBounds = false) {
+      const catCol = detectedSchema.categoryCol;
+      const counts = {};
+      const uniqueCats = [];
+
+      for (let i = 0; i < allCustomerRecords.length; i++) {
+        const rec = allCustomerRecords[i];
+        const rawCat = catCol ? String(rec.raw[catCol] || '').trim() : '';
+        const cat = rawCat !== '' ? rawCat : 'Belum Diisi';
+        rec.category = cat;
+
+        if (counts[cat] === undefined) {
+          counts[cat] = 1;
+          uniqueCats.push(cat);
+        } else {
+          counts[cat]++;
+        }
+      }
+
+      categoryCountsCache = counts;
+      categoryColorMap = {};
+      for (let i = 0; i < uniqueCats.length; i++) {
+        categoryColorMap[uniqueCats[i]] = PALETTE[i % PALETTE.length];
+      }
+      activeCategories = new Set(uniqueCats);
+
+      garduColorByCode = {};
+      for (let i = 0; i < allCustomerRecords.length; i++) {
+        const c = allCustomerRecords[i];
+        if (c.garduCode && !garduColorByCode[c.garduCode]) {
+          garduColorByCode[c.garduCode] = categoryColorMap[c.category] || '#334155';
+        }
+      }
+
+      document.getElementById('categoryColLabel').textContent = catCol || 'TARIF';
+      renderCategoryChips();
+      applyFiltersAndRender(shouldFitBounds);
+    }
+
+    function rebuildRecordsAndRender(shouldFitBounds = false) {
+      const nowMs = Date.now();
+
+      // 1. Parse Data Gardu (Sheet2)
+      const garduExtractor = detectCoordExtractors(garduHeaders);
+      const parsedGardus = [];
+      garduCoordsByCode = {};
+
+      const locColGardu = garduHeaders.find(h => ['location', 'nama gardu', 'namagardu', 'gardu'].includes(h.toLowerCase().trim())) || garduHeaders[3] || garduHeaders[0];
+      const descColGardu = garduHeaders.find(h => h.toLowerCase().includes('descript')) || garduHeaders[1] || '';
+      const kapColGardu = garduHeaders.find(h => h.toLowerCase().includes('kapasitas')) || '';
+      const fasaColGardu = garduHeaders.find(h => h.toLowerCase().includes('fasa')) || '';
+
+      for (let idx = 0; idx < rawGarduRows.length; idx++) {
+        const row = rawGarduRows[idx];
+        const coords = fastExtractLatLng(row, garduExtractor, garduHeaders);
+        if (!coords) continue;
+
+        const locationName = String(row[locColGardu] || `Gardu #${idx + 1}`).trim();
+        const descName = descColGardu ? String(row[descColGardu] || '').trim() : '';
+        const kapRaw = kapColGardu ? parseFloat(String(row[kapColGardu] || '0')) : NaN;
+        const kapLabel = !isNaN(kapRaw) && kapRaw > 0 ? `${kapRaw} kVA` : '';
+        const fasaLabel = fasaColGardu ? String(row[fasaColGardu] || '').trim() : '';
+
+        const normCode = normalizeGarduCode(locationName);
+        if (normCode) {
+          garduCoordsByCode[normCode] = [coords.lat, coords.lng];
+        }
+
+        parsedGardus.push({
+          id: `gd_${idx}`,
+          lat: coords.lat,
+          lng: coords.lng,
+          isGardu: true,
+          garduCode: normCode,
+          title: locationName,
+          category: locationName,
+          subtitle: [descName, kapLabel, fasaLabel].filter(Boolean).join(' • ') || `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`,
+          searchBlob: ('gardu ' + Object.values(row).join(' ')).toLowerCase(),
+          raw: row,
+          headers: garduHeaders
+        });
+      }
+      allGarduRecords = parsedGardus;
+
+      // 2. Parse Data Pelanggan (Sheet1)
+      const custExtractor = detectCoordExtractors(customerHeaders);
+      const parsedCustomers = [];
+      const idpelKey = customerHeaders.find(h => h.toLowerCase().includes('idpel'));
+      const garduKeyCust = customerHeaders.find(h => ['namagardu', 'nama gardu', 'nama_gardu', 'gardu'].includes(h.toLowerCase().trim()));
+      const statusP2tlKey = customerHeaders.find(h => h.toLowerCase().trim() === 'status p2tl');
+      const waktuPeriksaKey = customerHeaders.find(h => h.toLowerCase().trim() === 'waktu periksa');
+
+      for (let idx = 0; idx < rawCustomerRows.length; idx++) {
+        const row = rawCustomerRows[idx];
+        const coords = fastExtractLatLng(row, custExtractor, customerHeaders);
+        if (!coords) continue;
+
+        const titleVal = String(row[detectedSchema.titleCol] || '').trim();
+        const idpelVal = idpelKey ? String(row[idpelKey] || '').trim() : '';
+        const displayTitle = idpelVal && detectedSchema.titleCol !== idpelKey
+          ? `${titleVal || 'Pelanggan'} (${idpelVal})`
+          : (titleVal || `Pelanggan #${idx + 1}`);
+
+        const garduRawName = garduKeyCust ? String(row[garduKeyCust] || '').trim() : '';
+        const garduCode = normalizeGarduCode(garduRawName);
+
+        const statusP2tl = statusP2tlKey ? String(row[statusP2tlKey] || '').trim() : '';
+        const waktuPeriksaRaw = waktuPeriksaKey ? String(row[waktuPeriksaKey] || '').trim() : '';
+        const parsedDate = parseInspectionDate(waktuPeriksaRaw);
+        const ageInfo = evaluateInspectionAge(parsedDate, nowMs);
+
+        const subtitle = detectedSchema.subtitleCol
+          ? String(row[detectedSchema.subtitleCol] || '').trim()
+          : `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
+
+        parsedCustomers.push({
+          id: `cust_${idx}`,
+          lat: coords.lat,
+          lng: coords.lng,
+          isGardu: false,
+          garduCode,
+          title: displayTitle,
+          category: '',
+          subtitle,
+          statusP2tl,
+          ageInfo,
+          searchBlob: Object.values(row).join(' ').toLowerCase(),
+          raw: row,
+          headers: customerHeaders
+        });
+      }
+
+      allCustomerRecords = parsedCustomers;
+      updateCategoryGroupingFast(shouldFitBounds);
+    }
+
+    // ==========================================
+    // 4. PREVIEW DATA DRAWER
+    // ==========================================
+    function togglePreviewMode(mode) {
+      if (activePreviewMode === mode) {
+        closePreviewDrawer();
+        return;
+      }
+      activePreviewMode = mode;
+      updatePreviewDrawer();
+    }
+
+    function closePreviewDrawer() {
+      activePreviewMode = null;
+      document.getElementById('previewDrawer').classList.add('hidden');
+      document.getElementById('sidebar').classList.remove('has-preview');
+      updateActiveRowStyles();
+    }
+
+    function updateActiveRowStyles() {
+      const custRow = document.getElementById('custAllItemRow');
+      const garduRow = document.getElementById('garduAllItemRow');
+
+      custRow.classList.remove('bg-blue-100', 'border-blue-400', 'ring-1', 'ring-blue-400');
+      garduRow.classList.remove('bg-blue-100', 'border-blue-400', 'ring-1', 'ring-blue-400');
+
+      if (activePreviewMode === 'customers') {
+        custRow.classList.add('bg-blue-100', 'border-blue-400', 'ring-1', 'ring-blue-400');
+      } else if (activePreviewMode === 'gardus') {
+        garduRow.classList.add('bg-blue-100', 'border-blue-400', 'ring-1', 'ring-blue-400');
+      }
+    }
+
+    function updatePreviewDrawer() {
+      const drawer = document.getElementById('previewDrawer');
+      const sidebar = document.getElementById('sidebar');
+      updateActiveRowStyles();
+
+      if (!activePreviewMode) {
+        drawer.classList.add('hidden');
+        sidebar.classList.remove('has-preview');
+        return;
+      }
+
+      sidebar.classList.add('has-preview');
+      drawer.classList.remove('hidden');
+      const titleEl = document.getElementById('previewHeaderTitle');
+      const dotEl = document.getElementById('previewBadgeDot');
+
+      if (activePreviewMode === 'customers') {
+        activePreviewRecords = filteredCustomerRecords;
+        titleEl.textContent = `Preview Data Pelanggan (${activePreviewRecords.length})`;
+        dotEl.className = 'w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0';
+      } else {
+        activePreviewRecords = filteredGarduRecords;
+        titleEl.textContent = `Preview Data Gardu (${activePreviewRecords.length})`;
+        dotEl.className = 'w-2.5 h-2.5 rounded-sm bg-slate-700 shrink-0';
+      }
+
+      resetAndRenderLocationList();
+    }
+
+    // ==========================================
+    // 5. OVERDUE > 6 MONTHS POPUP ALERT & FILTER
+    // ==========================================
+    function checkAndNotifyOverdue6Months() {
+      if (!sessionStorage.getItem(AUTH_STORAGE_KEY)) return;
+
+      let overdueCount = 0;
+      for (let i = 0; i < allCustomerRecords.length; i++) {
+        if (allCustomerRecords[i].ageInfo.isOver6Months) overdueCount++;
+      }
+      const popup = document.getElementById('overdueMiniPopup');
+      const msgEl = document.getElementById('overduePopupMsg');
+
+      if (overdueCount > 0) {
+        msgEl.innerHTML = `Ditemukan <strong>${overdueCount} titik pelanggan</strong> yang waktu periksanya sudah melewati <strong>6 bulan</strong> dari tanggal pemeriksaan.`;
+        popup.classList.remove('hidden');
+        lucide.createIcons();
+      } else {
+        popup.classList.add('hidden');
+      }
+    }
+
+    function hideOverduePopup() {
+      document.getElementById('overdueMiniPopup').classList.add('hidden');
+    }
+
+    function filterOnlyOverdue6Months() {
+      document.getElementById('customerLayerToggle').checked = true;
+      document.getElementById('waktuPeriksaFilter').value = 'OVER_6M';
+      hideOverduePopup();
+      applyFiltersAndRender(true);
+      showToast('Menampilkan data dengan Waktu Periksa > 6 bulan');
+    }
+
+    function onWaktuPeriksaFilterChange() {
+      const val = document.getElementById('waktuPeriksaFilter').value;
+      applyFiltersAndRender(false);
+
+      if (val === 'OVER_6M') {
+        const count = filteredCustomerRecords.length;
+        const msgEl = document.getElementById('overduePopupMsg');
+        const popup = document.getElementById('overdueMiniPopup');
+        msgEl.innerHTML = count > 0
+          ? `Menampilkan <strong>${count} titik</strong> yang sudah melewati <strong>6 bulan</strong> sejak tanggal periksa.`
+          : `Tidak ada data yang melewati 6 bulan pada filter grup saat ini.`;
+        popup.classList.remove('hidden');
+      }
+    }
+
+    // ==========================================
+    // 6. LAYER PANEL COLLAPSE & FILTERING
+    // ==========================================
+    function toggleLayerDetails(detailId, chevronId) {
+      const detailEl = document.getElementById(detailId);
+      const chevronEl = document.getElementById(chevronId);
+      const isHidden = detailEl.classList.toggle('hidden');
+      chevronEl.style.transform = isHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+    }
+
+    function renderCategoryChips() {
+      const container = document.getElementById('categoryChips');
+      const entries = Object.entries(categoryColorMap);
+      const htmlParts = new Array(entries.length);
+
+      for (let i = 0; i < entries.length; i++) {
+        const [cat, color] = entries[i];
+        const count = categoryCountsCache[cat] || 0;
+        const isActive = activeCategories.has(cat);
+        htmlParts[i] = `
+          <button onclick="toggleCategory('${escapeJs(cat)}')"
+            class="px-2 py-0.5 rounded-full text-[11px] font-medium flex items-center gap-1 border transition ${
+              isActive
+                ? 'bg-slate-800 text-white border-slate-800 shadow-xs'
+                : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+            }">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${color}; border: 1px solid rgba(255,255,255,0.7)"></span>
+            <span class="truncate max-w-[130px]">${escapeHtml(cat)}</span>
+            <span class="text-[10px] opacity-75">(${count})</span>
+          </button>
+        `;
+      }
+      container.innerHTML = htmlParts.join('');
+    }
+
+    function toggleCategory(cat) {
+      if (activeCategories.has(cat)) {
+        activeCategories.delete(cat);
+      } else {
+        activeCategories.add(cat);
+      }
+      renderCategoryChips();
+      applyFiltersAndRender(false);
+    }
+
+    function selectAllCategories() {
+      activeCategories = new Set(Object.keys(categoryColorMap));
+      renderCategoryChips();
+      applyFiltersAndRender(false);
+    }
+
+    function clearAllCategories() {
+      activeCategories.clear();
+      renderCategoryChips();
+      applyFiltersAndRender(false);
+    }
+
+    let searchDebounceTimer = null;
+    function handleSearchDebounced() {
+      const q = document.getElementById('searchInput').value;
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        applyFiltersAndRender(false);
+      }, 280);
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      applyFiltersAndRender(false);
+    }
+
+    function applyFiltersAndRender(shouldFitBounds = false) {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const waktuFilter = document.getElementById('waktuPeriksaFilter').value;
+      const showCustomers = document.getElementById('customerLayerToggle').checked;
+      const showGardus = document.getElementById('garduLayerToggle').checked;
+
+      // Filter Data Pelanggan (Sheet1)
+      if (!showCustomers || activeCategories.size === 0) {
+        filteredCustomerRecords = [];
+      } else {
+        const res = [];
+        for (let i = 0; i < allCustomerRecords.length; i++) {
+          const rec = allCustomerRecords[i];
+          if (!activeCategories.has(rec.category)) continue;
+          if (waktuFilter !== 'ALL' && rec.ageInfo.status !== waktuFilter) continue;
+          if (query && !rec.searchBlob.includes(query)) continue;
+          res.push(rec);
+        }
+        filteredCustomerRecords = res;
+      }
+
+      // Filter Data Gardu (Sheet2)
+      if (!showGardus) {
+        filteredGarduRecords = [];
+      } else {
+        const isGroupingByGardu = detectedSchema.categoryCol &&
+          ['namagardu', 'nama gardu', 'nama_gardu', 'gardu'].includes(detectedSchema.categoryCol.toLowerCase().trim());
+
+        const activeGarduCodes = isGroupingByGardu
+          ? new Set([...activeCategories].map(c => normalizeGarduCode(c)).filter(Boolean))
+          : null;
+
+        const resG = [];
+        for (let i = 0; i < allGarduRecords.length; i++) {
+          const g = allGarduRecords[i];
+          if (isGroupingByGardu) {
+            if (!activeGarduCodes || activeGarduCodes.size === 0 || !activeGarduCodes.has(g.garduCode)) continue;
+          }
+          if (query && !g.searchBlob.includes(query)) continue;
+          resG.push(g);
+        }
+        filteredGarduRecords = resG;
+      }
+
+      document.getElementById('customerItemCount').textContent = `(${filteredCustomerRecords.length})`;
+      document.getElementById('garduItemCount').textContent = `(${filteredGarduRecords.length})`;
+      document.getElementById('mapSubtitle').textContent =
+        `${filteredCustomerRecords.length} Pelanggan • ${filteredGarduRecords.length} Gardu`;
+
+      renderMarkers(shouldFitBounds);
+
+      if (activePreviewMode) {
+        updatePreviewDrawer();
+      }
+    }
+
+    function getCustomerPinIcon(color, isOverdue = false) {
+      const key = `${color}_${isOverdue ? '1' : '0'}`;
+      if (!customerIconCache[key]) {
+        customerIconCache[key] = L.divIcon({
+          className: 'custom-pin-wrapper',
+          html: `<div class="pin-drop ${isOverdue ? 'pin-overdue' : ''}" style="background-color: ${color};"><div class="pin-inner"></div></div>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 26],
+          popupAnchor: [0, -24]
+        });
+      }
+      return customerIconCache[key];
+    }
+
+    function getGarduIcon(color) {
+      if (!garduIconCache[color]) {
+        garduIconCache[color] = L.divIcon({
+          className: 'custom-pin-wrapper',
+          html: `
+            <div class="gardu-trafo-badge">
+              <div class="gardu-bushings">
+                <span class="gardu-bushing"></span>
+                <span class="gardu-bushing"></span>
+                <span class="gardu-bushing"></span>
+              </div>
+              <div class="gardu-body" style="background-color: ${color};">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                </svg>
+              </div>
+            </div>
+          `,
+          iconSize: [34, 36],
+          iconAnchor: [17, 34],
+          popupAnchor: [0, -32]
+        });
+      }
+      return garduIconCache[color];
+    }
+
+    function buildPopupHTML(rec, color) {
+      const gmapsOpenUrl = `https://www.google.com/maps?q=${rec.lat},${rec.lng}`;
+      const gmapsDirUrl = `https://www.google.com/maps/dir/?api=1&destination=${rec.lat},${rec.lng}`;
+      const coordText = `${rec.lat.toFixed(6)}, ${rec.lng.toFixed(6)}`;
+
+      const rowsHtml = rec.headers.map(h => {
+        const val = rec.raw[h];
+        const lowH = h.toLowerCase().trim();
+        const isColNO = !rec.isGardu && (lowH === 'status p2tl' || lowH === 'waktu periksa');
+        const strVal = val !== undefined && val !== null ? String(val).trim() : '';
+
+        if (strVal === '' && !isColNO) return '';
+
+        let displayVal = '';
+        if (strVal !== '') {
+          if (!rec.isGardu && lowH === 'waktu periksa' && rec.ageInfo && rec.ageInfo.isOver6Months) {
+            displayVal = `<span class="text-red-600 font-bold text-right break-words">${escapeHtml(strVal)} (⚠️ &gt; 6 bln)</span>`;
+          } else {
+            displayVal = `<span class="text-slate-800 font-semibold text-right break-words">${escapeHtml(strVal)}</span>`;
+          }
+        } else {
+          displayVal = `<span class="text-slate-400 italic text-right">Belum diisi</span>`;
+        }
+
+        return `
+          <div class="py-1.5 border-b border-slate-100 last:border-none flex justify-between gap-3 text-xs">
+            <span class="text-slate-400 font-medium shrink-0">${escapeHtml(h)}</span>
+            ${displayVal}
+          </div>
+        `;
+      }).join('');
+
+      const badgeLabel = rec.isGardu
+        ? `DATA GARDU`
+        : `DATA PELANGGAN • ${escapeHtml(rec.category)}`;
+
+      const overdueBanner = (!rec.isGardu && rec.ageInfo && rec.ageInfo.isOver6Months)
+        ? `<div class="px-4 py-2 bg-red-50 border-b border-red-200 text-[11px] text-red-700 font-semibold flex items-center gap-1.5">
+             <span>⚠️ Waktu periksa sudah lewat ${rec.ageInfo.monthsDiff} bulan (&gt; 6 bulan)</span>
+           </div>`
+        : '';
+
+      return `
+        <div class="bg-white overflow-hidden">
+          <div class="px-4 py-3 text-white" style="background-color: ${color};">
+            <div class="text-[10px] uppercase tracking-wider font-semibold opacity-95 mb-0.5">
+              ${badgeLabel}
+            </div>
+            <h3 class="font-bold text-sm leading-snug pr-5">${escapeHtml(rec.title)}</h3>
+          </div>
+          ${overdueBanner}
+          <div class="px-4 py-2 max-h-56 sm:max-h-60 overflow-y-auto bg-white">
+            ${rowsHtml}
+          </div>
+          <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600">
+            <span class="font-mono">${coordText}</span>
+            <button onclick="copyCoords('${coordText}')"
+              class="text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 cursor-pointer">
+              Salin Tikor
+            </button>
+          </div>
+          <div class="p-2.5 sm:p-3 bg-slate-50 border-t border-slate-200 grid grid-cols-2 gap-2">
+            <a href="${gmapsOpenUrl}" target="_blank" rel="noopener noreferrer"
+              class="flex items-center justify-center gap-1.5 px-2.5 py-2 bg-blue-600 hover:bg-blue-700 !text-white text-xs font-semibold rounded-xl shadow-xs transition no-underline">
+              <span>Google Maps</span>
+            </a>
+            <a href="${gmapsDirUrl}" target="_blank" rel="noopener noreferrer"
+              class="flex items-center justify-center gap-1.5 px-2.5 py-2 bg-emerald-600 hover:bg-emerald-700 !text-white text-xs font-semibold rounded-xl shadow-xs transition no-underline">
+              <span>Rute / Navigasi</span>
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMarkers(shouldFitBounds = false) {
+      clusterGroup.clearLayers();
+      plainLayerGroup.clearLayers();
+      garduLayerGroup.clearLayers();
+      connectorLinesGroup.clearLayers();
+      map.removeLayer(clusterGroup);
+      map.removeLayer(plainLayerGroup);
+      map.removeLayer(garduLayerGroup);
+      map.removeLayer(connectorLinesGroup);
+      markersById = {};
+
+      if (shouldFitBounds && (filteredCustomerRecords.length > 0 || filteredGarduRecords.length > 0)) {
+        const allVisible = [...filteredCustomerRecords, ...filteredGarduRecords];
+        const bounds = L.latLngBounds(allVisible.map(r => [r.lat, r.lng]));
+        map.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 });
+      }
+
+      const useCluster = document.getElementById('clusterToggle').checked;
+      const showCustomers = document.getElementById('customerLayerToggle').checked;
+      const showGardus = document.getElementById('garduLayerToggle').checked;
+      const showLines = document.getElementById('lineToggle').checked;
+      const viewBounds = map.getBounds().pad(0.2);
+
+      // 1. Render Marker Data Gardu (Sheet2)
+      if (showGardus && filteredGarduRecords.length > 0) {
+        for (let i = 0; i < filteredGarduRecords.length; i++) {
+          const g = filteredGarduRecords[i];
+          const gColor = garduColorByCode[g.garduCode] || '#334155';
+          const gMarker = L.marker([g.lat, g.lng], {
+            icon: getGarduIcon(gColor),
+            zIndexOffset: 650
+          });
+          gMarker.bindPopup(() => buildPopupHTML(g, gColor), { maxWidth: 325 });
+          garduLayerGroup.addLayer(gMarker);
+          markersById[g.id] = gMarker;
+        }
+        map.addLayer(garduLayerGroup);
+      }
+
+      // 2. Render Marker Data Pelanggan (Sheet1) + Garis ke Gardu
+      if (showCustomers && filteredCustomerRecords.length > 0) {
+        if (useCluster) {
+          const customerMarkers = new Array(filteredCustomerRecords.length);
+          for (let i = 0; i < filteredCustomerRecords.length; i++) {
+            const rec = filteredCustomerRecords[i];
+            const color = categoryColorMap[rec.category] || '#2563eb';
+            const isOverdue = rec.ageInfo.isOver6Months;
+
+            const cMarker = L.marker([rec.lat, rec.lng], {
+              icon: getCustomerPinIcon(color, isOverdue)
+            });
+            cMarker.bindPopup(() => buildPopupHTML(rec, color), { maxWidth: 325 });
+            customerMarkers[i] = cMarker;
+            markersById[rec.id] = cMarker;
+
+            if (showLines && rec.garduCode && garduCoordsByCode[rec.garduCode]) {
+              if (viewBounds.contains([rec.lat, rec.lng])) {
+                connectorLinesGroup.addLayer(L.polyline(
+                  [[rec.lat, rec.lng], garduCoordsByCode[rec.garduCode]],
+                  { color: color, weight: 1.5, opacity: 0.5, dashArray: '4, 4', renderer: canvasRenderer }
+                ));
+              }
+            }
+          }
+          clusterGroup.addLayers(customerMarkers);
+          map.addLayer(clusterGroup);
+        } else {
+          let drawnCount = 0;
+          for (let i = 0; i < filteredCustomerRecords.length; i++) {
+            const rec = filteredCustomerRecords[i];
+            if (!viewBounds.contains([rec.lat, rec.lng])) continue;
+            if (drawnCount >= MAX_UNCLUSTERED_VIEWPORT_PINS) break;
+
+            const color = categoryColorMap[rec.category] || '#2563eb';
+            const isOverdue = rec.ageInfo.isOver6Months;
+            const cMarker = L.circleMarker([rec.lat, rec.lng], {
+              renderer: canvasRenderer,
+              radius: 7,
+              fillColor: color,
+              color: isOverdue ? '#dc2626' : '#ffffff',
+              weight: isOverdue ? 3 : 2,
+              fillOpacity: 0.95
+            });
+            cMarker.bindPopup(() => buildPopupHTML(rec, color), { maxWidth: 325 });
+            plainLayerGroup.addLayer(cMarker);
+            markersById[rec.id] = cMarker;
+            drawnCount++;
+
+            if (showLines && rec.garduCode && garduCoordsByCode[rec.garduCode]) {
+              connectorLinesGroup.addLayer(L.polyline(
+                [[rec.lat, rec.lng], garduCoordsByCode[rec.garduCode]],
+                { color: color, weight: 1.5, opacity: 0.5, dashArray: '4, 4', renderer: canvasRenderer }
+              ));
+            }
+          }
+          map.addLayer(plainLayerGroup);
+        }
+
+        if (showLines && connectorLinesGroup.getLayers().length > 0) {
+          map.addLayer(connectorLinesGroup);
+        }
+      }
+    }
+
+    function resetAndRenderLocationList() {
+      const container = document.getElementById('locationList');
+      container.scrollTop = 0;
+      renderedListCount = 0;
+
+      if (activePreviewRecords.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 text-center text-slate-400 text-xs space-y-1.5">
+            <p class="font-medium text-slate-500">Tidak ada data pada filter ini</p>
+            <p>Pastikan layer dicentang atau sesuaikan filter pencarian.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      appendMoreLocationItems();
+    }
+
+    function appendMoreLocationItems() {
+      const container = document.getElementById('locationList');
+      const oldMoreBtn = document.getElementById('loadMoreBtnWrap');
+      if (oldMoreBtn) oldMoreBtn.remove();
+
+      const nextEnd = Math.min(renderedListCount + LIST_BATCH_SIZE, activePreviewRecords.length);
+      const fragment = document.createDocumentFragment();
+
+      for (let i = renderedListCount; i < nextEnd; i++) {
+        const rec = activePreviewRecords[i];
+        const color = rec.isGardu ? '#334155' : (categoryColorMap[rec.category] || '#2563eb');
+        const gmapsUrl = `https://www.google.com/maps?q=${rec.lat},${rec.lng}`;
+
+        const badgeHtml = rec.isGardu
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white bg-slate-700 shrink-0">GARDU</span>`
+          : `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0">${escapeHtml(rec.category)}</span>`;
+
+        const statusBadgeHtml = (!rec.isGardu && rec.statusP2tl && detectedSchema.categoryCol?.toLowerCase().trim() !== 'status p2tl')
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 shrink-0">${escapeHtml(rec.statusP2tl)}</span>`
+          : '';
+
+        const overdueBadgeHtml = (!rec.isGardu && rec.ageInfo && rec.ageInfo.isOver6Months)
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 shrink-0">⚠️ &gt; 6 Bln</span>`
+          : '';
+
+        const rowEl = document.createElement('div');
+        rowEl.className = 'p-3 hover:bg-blue-50/60 active:bg-blue-100/60 cursor-pointer transition flex items-start justify-between gap-2.5 group';
+        rowEl.onclick = () => focusLocation(rec.id);
+        rowEl.innerHTML = `
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="w-3 h-3 ${rec.isGardu ? 'rounded-sm' : 'rounded-full'} mt-1 shrink-0 shadow-xs" style="background:${color}"></span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-semibold text-xs text-slate-800 group-hover:text-blue-700 truncate">
+                  ${escapeHtml(rec.title)}
+                </span>
+                ${badgeHtml}
+                ${statusBadgeHtml}
+                ${overdueBadgeHtml}
+              </div>
+              <div class="text-[11px] text-slate-500 truncate mt-0.5">
+                ${escapeHtml(rec.subtitle)}
+              </div>
+              <div class="text-[10px] font-mono text-slate-400 mt-1">
+                ${rec.lat.toFixed(5)}, ${rec.lng.toFixed(5)}
+              </div>
+            </div>
+          </div>
+          <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer"
+            onclick="event.stopPropagation()" title="Buka langsung di Google Maps"
+            class="p-2 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-100/70 transition shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+          </a>
+        `;
+        fragment.appendChild(rowEl);
+      }
+
+      renderedListCount = nextEnd;
+
+      if (renderedListCount < activePreviewRecords.length) {
+        const remaining = activePreviewRecords.length - renderedListCount;
+        const moreWrap = document.createElement('div');
+        moreWrap.id = 'loadMoreBtnWrap';
+        moreWrap.className = 'p-3 text-center bg-slate-50/70';
+        moreWrap.innerHTML = `
+          <button onclick="appendMoreLocationItems()"
+            class="w-full py-2 px-3 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-blue-600 shadow-xs transition">
+            Muat lebih banyak (${remaining} tersisa)
+          </button>
+        `;
+        fragment.appendChild(moreWrap);
+      }
+
+      container.appendChild(fragment);
+    }
+
+    function focusLocation(id) {
+      const rec = activePreviewRecords.find(r => r.id === id);
+      const marker = markersById[id];
+      if (!rec) return;
+
+      if (window.innerWidth < 768) {
+        toggleSidebar(false);
+      }
+
+      const useCluster = document.getElementById('clusterToggle').checked;
+      if (!rec.isGardu && useCluster && marker && clusterGroup.hasLayer(marker)) {
+        clusterGroup.zoomToShowLayer(marker, () => {
+          marker.openPopup();
+        });
+      } else {
+        map.setView([rec.lat, rec.lng], Math.max(map.getZoom(), 17), { animate: true });
+        if (!useCluster) {
+          renderMarkers(false);
+        }
+        const refreshedMarker = markersById[id];
+        if (refreshedMarker) refreshedMarker.openPopup();
+      }
+    }
+
+    function fitAllMarkers() {
+      const allVisible = [...filteredCustomerRecords, ...filteredGarduRecords];
+      if (allVisible.length === 0) return;
+
+      if (window.innerWidth < 640 && sessionStorage.getItem(AUTH_STORAGE_KEY)) {
+        toggleSidebar(false);
+      }
+      const bounds = L.latLngBounds(allVisible.map(r => [r.lat, r.lng]));
+      map.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 });
+    }
+
+    // ==========================================
+    // 7. RESPONSIVE UI CONTROLS & HELPERS
+    // ==========================================
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const openBtn = document.getElementById('openSidebarBtn');
+      const backdrop = document.getElementById('mobileBackdrop');
+
+      if (open) {
+        sidebar.classList.remove('closed');
+        openBtn.classList.add('hidden');
+        if (window.innerWidth < 640) {
+          backdrop.classList.remove('hidden');
+        }
+      } else {
+        sidebar.classList.add('closed');
+        openBtn.classList.remove('hidden');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function setBasemap(type) {
+      if (currentBasemap === type) return;
+      map.removeLayer(basemaps[currentBasemap]);
+      basemaps[type].addTo(map);
+      currentBasemap = type;
+
+      document.querySelectorAll('.basemap-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white');
+        btn.classList.add('text-slate-700', 'hover:bg-slate-100');
+      });
+      const activeBtn = document.getElementById(`btn-${type}`);
+      activeBtn.classList.add('bg-blue-600', 'text-white');
+      activeBtn.classList.remove('text-slate-700', 'hover:bg-slate-100');
+    }
+
+    function locateUser() {
+      if (!navigator.geolocation) {
+        showToast('Browser tidak mendukung GPS');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          map.setView([latitude, longitude], 16);
+          L.circleMarker([latitude, longitude], {
+            radius: 8,
+            fillColor: '#2563eb',
+            color: '#ffffff',
+            weight: 2.5,
+            fillOpacity: 1
+          }).addTo(map).bindPopup('Lokasi Anda Saat Ini').openPopup();
+        },
+        () => showToast('Gagal mendapatkan lokasi GPS')
+      );
+    }
+
+    function copyCoords(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`Tikor disalin: ${text}`);
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    // ==========================================
+    // 8. BOOTSTRAP ON PAGE LOAD
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+
+      map.on('autopanstart', () => {
+        isPopupAutoPanning = true;
+      });
+
+      map.on('moveend', () => {
+        if (isPopupAutoPanning) {
+          isPopupAutoPanning = false;
+          return;
+        }
+        if (map._popup && map._popup.isOpen()) {
+          return;
+        }
+
+        const useCluster = document.getElementById('clusterToggle').checked;
+        const showLines = document.getElementById('lineToggle').checked;
+        if (!useCluster || showLines) {
+          clearTimeout(mapMoveRenderTimer);
+          mapMoveRenderTimer = setTimeout(() => {
+            renderMarkers(false);
+          }, 180);
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        map.invalidateSize();
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('mobileBackdrop');
+        if (window.innerWidth >= 640 || sidebar.classList.contains('closed') || sidebar.classList.contains('hidden')) {
+          backdrop.classList.add('hidden');
+        } else {
+          backdrop.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('locationList').addEventListener('scroll', function () {
+        if (this.scrollTop + this.clientHeight >= this.scrollHeight - 120) {
+          if (renderedListCount < activePreviewRecords.length) {
+            appendMoreLocationItems();
+          }
+        }
+      });
+
+      const hasCachedData = hydrateFromLocalCache();
+      if (!hasCachedData) {
+        setLoginGateReady(false, 'Memuat peta & data koordinat...');
+      }
+
+      startMapAndDataPreload();
+
+      const loggedUser = sessionStorage.getItem(AUTH_STORAGE_KEY);
+      if (loggedUser) {
+        unlockMapWorkspace();
+      } else {
+        lockMapWorkspace();
+        setTimeout(() => document.getElementById('loginUser').focus(), 120);
+      }
+    });
+  </script>
+</body>
+</html>
